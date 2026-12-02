@@ -8,7 +8,7 @@ export async function withCodex<T>(signal: AbortSignal, action: (request: Reques
   const child = spawn("codex", ["app-server", "--listen", "stdio://"], {
     cwd: homedir(),
     stdio: ["pipe", "pipe", "ignore"],
-    signal: AbortSignal.any([signal, AbortSignal.timeout(10_000)]),
+    signal: AbortSignal.any([signal, AbortSignal.timeout(20_000)]),
     windowsHide: true,
   });
   let processError: Error | undefined;
@@ -37,7 +37,7 @@ export async function withCodex<T>(signal: AbortSignal, action: (request: Reques
   }
   try {
     await request("initialize", {
-      clientInfo: { name: "bb-codex-project-trust", version: "1.0.1" },
+      clientInfo: { name: "bb-codex-project-trust", version: "1.0.2" },
     });
     child.stdin.write(JSON.stringify({ jsonrpc: "2.0", method: "initialized" }) + "\n");
     return await action(request);

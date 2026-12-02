@@ -64,13 +64,19 @@ function TrustCard({ threadId }: { threadId: string }) {
     const request = ++read.current;
     void rpc.call("inspect", { threadId }).then((result) => {
       if (request !== read.current) return;
-      setPrompt(result);
+      setPrompt(result && result.threadId === threadId ? result : null);
     }).catch(() => {});
   }, [rpc, threadId]);
   useEffect(() => {
     refresh();
     return () => { read.current += 1; };
   }, [refresh]);
+  // A failed check is often transient: check again on its own while the card is shown.
+  useEffect(() => {
+    if (prompt?.state !== "unavailable") return;
+    const timer = setTimeout(refresh, 30_000);
+    return () => clearTimeout(timer);
+  }, [prompt, refresh]);
   useRealtime("warning", (key) => {
     if (key === threadId) refresh();
   });

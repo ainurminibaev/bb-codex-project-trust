@@ -13,6 +13,7 @@ const identity = targetSchema.extend({
   environmentId: z.string().min(1).max(128),
 });
 export const promptSchema = identity.extend({
+  threadId: thread.shape.threadId,
   machine: z.string(),
   state: z.enum(["ready", "unavailable"]),
 });
