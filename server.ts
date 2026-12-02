@@ -34,9 +34,13 @@ export default function plugin(bb: BbPluginApi) {
       if (!current) return null;
       const { target, cwd } = current;
       const machine = (await bb.sdk.hosts.get({ hostId: target.hostId })).name;
-      const state = await host.call("inspect", { ...target, cwd }, { hostId: target.hostId }).catch(() => "unavailable" as const);
+      // A busy or restarting host can drop one call; retry before reporting a failure.
+      const check = () => host.call("inspect", { ...target, cwd }, { hostId: target.hostId });
+      const state = await check()
+        .catch(async () => { await new Promise((done) => setTimeout(done, 2_000)); return check(); })
+        .catch(() => "unavailable" as const);
       if (state === "obsolete" || state === "trusted") return null;
-      return { ...target, machine, state: state === "pending" ? "ready" as const : "unavailable" as const };
+      return { ...target, threadId, machine, state: state === "pending" ? "ready" as const : "unavailable" as const };
     },
     async approve({ threadId, target }, context) {
       if (context.experimental_caller.kind !== "client") {
